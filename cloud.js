@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,onSnapshot,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const app=initializeApp({apiKey:'AIzaSyC_VGuMRKdmY2VRgT8e-OJWMHcuN4xtVUw',authDomain:'mf-training-c406d.firebaseapp.com',projectId:'mf-training-c406d',storageBucket:'mf-training-c406d.firebasestorage.app',messagingSenderId:'471996808155',appId:'1:471996808155:web:fa96dc9208146b765805fe'});
 const auth=getAuth(app), store=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const status=document.getElementById('sync'), login=document.getElementById('login'), logout=document.getElementById('logout'), view=document.getElementById('view');
@@ -9,6 +9,7 @@ const gate=document.getElementById('gate'), privateApp=document.getElementById('
 const pinKey=()=> 'mftraining-pin-v1:'+uid;
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 async function derive(value,salt){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(salt.match(/../g),v=>parseInt(v,16)),iterations:600000,hash:'SHA-256'},key,256));}
+let resetting=false;
 let changing=false,lastActivity=Date.now();
 const retryKey=()=>pinKey()+':retry';
 function record(){return JSON.parse(localStorage.getItem(pinKey())||'null')}
@@ -21,9 +22,36 @@ function sessionActive(){if(document.getElementById('timerbox').classList.contai
 setInterval(()=>{if(!unlocked)return;if(sessionActive()){lastActivity=Date.now();return}if(Date.now()-lastActivity>=600000)lock()},1000);
 gateLogout.onclick=()=>logout.click();
 login.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){gateStatus.textContent='Connexion impossible : '+e.code}};
-logout.onclick=async()=>{if(pending){gateStatus.textContent=status.textContent='Attends la synchronisation avant de te déconnecter.';return}await signOut(auth)};
+logout.onclick=async()=>{if(pending||resetting){gateStatus.textContent=status.textContent='Attends la synchronisation avant de te déconnecter.';return}await signOut(auth)};
 onAuthStateChanged(auth,u=>{generation++;authorized=false;lock();unsub?.();uid=null;db={};bodyDb={};baseline={};view.inert=true;render();login.hidden=!!u;logout.hidden=!u;gateLogout.hidden=!u;if(!u){gateStatus.textContent=status.textContent='Connecte-toi avec Google';return}uid=u.uid;gateStatus.textContent=status.textContent='Vérification de l’accès Firebase…';unsub=onSnapshot(collection(store,'users',uid,'exercises'),{includeMetadataChanges:true},snap=>{for(const change of snap.docChanges()){const k=decodeURIComponent(change.doc.id);if(k.startsWith('body:')){const w=k.slice(5);if(change.type==='removed')delete bodyDb[w];else bodyDb[w]=change.doc.data();continue}if(change.type==='removed'){delete db[k];delete baseline[k]}else{const v=change.doc.data();db[k]=v;baseline[k]=JSON.stringify(v)}}if(!snap.metadata.fromCache&&!authorized){authorized=true;lock()}view.inert=!unlocked;status.textContent=snap.metadata.hasPendingWrites||pending?'Enregistrement en attente…':snap.metadata.fromCache?'Hors ligne · données locales':'Synchronisé avec Firebase';if(!view.contains(document.activeElement))render()},e=>{authorized=false;lock();view.inert=true;gateStatus.textContent=status.textContent='Accès impossible : '+e.code})});
-window.cloudSave=()=>{if(!uid||!unlocked)return;for(const [k,v] of Object.entries(db)){if(!v.sets.some(s=>s.w!==''||s.r!==''||s.ok)&&!v.sessionStart&&!v.sessionEnd&&!v.note&&v.feel==='normal'&&!baseline[k])continue;const serialized=JSON.stringify(v);if(baseline[k]===serialized)continue;baseline[k]=serialized;pending++;status.textContent='Enregistrement en attente…';setDoc(doc(store,'users',uid,'exercises',encodeURIComponent(k)),JSON.parse(serialized)).then(()=>{pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}).catch(e=>{pending--;delete baseline[k];status.textContent='Erreur de sauvegarde : '+e.code})}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+window.cloudSave=()=>{if(!uid||!unlocked||resetting)return;for(const [k,v] of Object.entries(db)){if(!v.sets.some(s=>s.w!==''||s.r!==''||s.ok)&&!v.sessionStart&&!v.sessionEnd&&!v.note&&v.feel==='normal'&&!baseline[k])continue;const serialized=JSON.stringify(v);if(baseline[k]===serialized)continue;baseline[k]=serialized;pending++;status.textContent='Enregistrement en attente…';setDoc(doc(store,'users',uid,'exercises',encodeURIComponent(k)),JSON.parse(serialized)).then(()=>{pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}).catch(e=>{pending--;delete baseline[k];status.textContent='Erreur de sauvegarde : '+e.code})}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=70', {updateViaCache:'none'}).catch(()=>{});
 
-window.cloudSaveBody=async w=>{if(!uid||!unlocked)return;pending++;status.textContent='Enregistrement du bilan…';try{await setDoc(doc(store,'users',uid,'exercises',encodeURIComponent('body:'+w)),bodyDb[w]);pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}catch(e){pending--;status.textContent='Erreur de sauvegarde du bilan : '+e.code}};
+window.cloudSaveBody=async w=>{if(!uid||!unlocked||resetting)return;pending++;status.textContent='Enregistrement du bilan…';try{await setDoc(doc(store,'users',uid,'exercises',encodeURIComponent('body:'+w)),bodyDb[w]);pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}catch(e){pending--;status.textContent='Erreur de sauvegarde du bilan : '+e.code}};
+
+window.resetTraining=async()=>{
+ if(!uid||!authorized||!unlocked||resetting){alert("Réinitialisation indisponible : vérifie la connexion Google, le PIN et la synchronisation.");return;}
+ if(pending||!navigator.onLine){alert('Connecte-toi à Internet et attends la fin de la synchronisation.');return;}
+ if(sessionActive()){alert('Termine la séance active avant de réinitialiser.');return;}
+ if(!confirm('Supprimer définitivement toutes les données sportives sur Firebase et les appareils synchronisés ? Ferme MF Training sur tes autres appareils et vérifie que leurs données sont synchronisées.'))return;
+ if(confirm('Exporter une sauvegarde JSON avant la suppression ?'))exportAll();
+ if(prompt('Pour confirmer la suppression, saisis RESET')!=='RESET')return;
+ const value=prompt('Saisis ton PIN à 8 chiffres pour autoriser la suppression.');if(value===null)return;
+ const owner=uid,g=generation;resetting=true;
+ try{
+  const r=record(),attempt=JSON.parse(localStorage.getItem(retryKey())||'{}');
+  if(Date.now()<(attempt.until||0))throw Error('Patiente 30 secondes avant de réessayer.');
+  if(!r||!/^\d{8}$/.test(value)||await derive(value,r.salt)!==r.hash){const failures=(attempt.failures||0)+1;localStorage.setItem(retryKey(),JSON.stringify(failures>=5?{failures:0,until:Date.now()+30000}:{failures}));throw Error('PIN incorrect.');}
+  if(uid!==owner||generation!==g||!unlocked||pending)throw Error('Session modifiée : recommence.');
+  localStorage.removeItem(retryKey());
+  privateApp.inert=true;status.textContent='Réinitialisation en cours…';
+  const ref=collection(store,'users',owner,'exercises');
+  const snap=await getDocsFromServer(ref);
+  for(let i=0;i<snap.docs.length;i+=400){if(uid!==owner)throw Error('Compte modifié.');const batch=writeBatch(store);for(const d of snap.docs.slice(i,i+400))batch.delete(d.ref);await batch.commit();}
+  const remaining=await getDocsFromServer(ref);if(!remaining.empty)throw Error('Des données subsistent : ferme les autres appareils et relance la réinitialisation.');
+  db={};bodyDb={};baseline={};localStorage.removeItem('mftraining1');localStorage.removeItem('mftraining2');
+  for(const k of Object.keys(prefs))if(k.includes('|'))delete prefs[k];localStorage.setItem('mf6prefs',JSON.stringify(prefs));
+  render();status.textContent='Données réinitialisées et synchronisées';alert('Réinitialisation terminée. Recharge MF Training sur tes autres appareils.');
+ }catch(e){alert('Réinitialisation non confirmée (une suppression partielle est possible). '+e.message);}
+ finally{resetting=false;privateApp.inert=!unlocked;}
+};
