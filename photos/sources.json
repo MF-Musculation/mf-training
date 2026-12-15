@@ -326,5 +326,45 @@
     ],
     "note": "Variante assise aux poulies, illustrée ici.",
     "source": "Cable_Seated_Lateral_Raise"
+  },
+  "Crunch assis à la poulie haute": {
+    "paths": [
+      "./photos/abs18-0-0.jpg",
+      "./photos/abs18-0-1.jpg"
+    ],
+    "source": "Cable_Seated_Crunch",
+    "note": ""
+  },
+  "Woodchop de haut en bas à la poulie": {
+    "paths": [
+      "./photos/abs18-1-0.jpg",
+      "./photos/abs18-1-1.jpg"
+    ],
+    "source": "Standing_Cable_Wood_Chop",
+    "note": ""
+  },
+  "Woodchop de bas en haut à la poulie": {
+    "paths": [
+      "./photos/abs18-2-0.jpg",
+      "./photos/abs18-2-1.jpg"
+    ],
+    "source": "Standing_Cable_Lift",
+    "note": ""
+  },
+  "Pallof press debout à la poulie": {
+    "paths": [
+      "./photos/abs18-3-0.jpg",
+      "./photos/abs18-3-1.jpg"
+    ],
+    "source": "Pallof_Press",
+    "note": ""
+  },
+  "Pallof press avec rotation à la poulie": {
+    "paths": [
+      "./photos/abs18-4-0.jpg",
+      "./photos/abs18-4-1.jpg"
+    ],
+    "source": "Pallof_Press_With_Rotation",
+    "note": "Les photos montrent la mise en place et l’extension ; rotation décrite dans les consignes."
   }
 }
