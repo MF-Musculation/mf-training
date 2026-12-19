@@ -5,6 +5,8 @@ const app=initializeApp({apiKey:'AIzaSyC_VGuMRKdmY2VRgT8e-OJWMHcuN4xtVUw',authDo
 const auth=getAuth(app), store=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const status=document.getElementById('sync'), login=document.getElementById('login'), logout=document.getElementById('logout'), view=document.getElementById('view');
 let unsub,uid,baseline={},pending=0, authorized=false, unlocked=false, generation=0;
+const usageDocs20=new Map();let usageReady20=false;
+window.cloudUsage20=()=>({bytes:[...usageDocs20.values()].reduce((a,b)=>a+b,0),ready:usageReady20,count:usageDocs20.size});
 const gate=document.getElementById('gate'), privateApp=document.getElementById('privateApp'), gateStatus=document.getElementById('gateStatus'), form=document.getElementById('pinForm'), pin=document.getElementById('pin'), confirmPin=document.getElementById('pinConfirm'), confirmBox=document.getElementById('confirmBox'), submit=document.getElementById('pinSubmit'), gateLogout=document.getElementById('gateLogout');
 const pinKey=()=> 'mftraining-pin-v1:'+uid;
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
@@ -13,19 +15,19 @@ let resetting=false;
 let changing=false,lastActivity=Date.now();
 const retryKey=()=>pinKey()+':retry';
 function record(){return JSON.parse(localStorage.getItem(pinKey())||'null')}
-function lock(change=false){generation++;changing=change===true;unlocked=false;privateApp.hidden=true;privateApp.inert=true;view.inert=true;gate.hidden=false;pin.value=confirmPin.value='';if(authorized){try{const r=record();const migrate=!!r&&r.length!==8;const setup=!r||changing||migrate;confirmBox.hidden=!setup;confirmPin.required=setup;pin.maxLength=r&&(changing||migrate)?(r.length||6):8;pin.pattern='[0-9]{'+pin.maxLength+'}';document.querySelector('label[for="pin"]').textContent=r&&(changing||migrate)?'PIN actuel ('+pin.maxLength+' chiffres)':'Code PIN à 8 chiffres';document.querySelector('label[for="pinConfirm"]').textContent=r?'Nouveau PIN à 8 chiffres':'Confirmer le code PIN';submit.textContent=setup?'Enregistrer le PIN':'Déverrouiller';gateStatus.textContent=migrate?'Mise à jour : saisis ton ancien PIN à 6 chiffres puis ton nouveau PIN à 8 chiffres.':changing?'Saisis ton PIN actuel puis ton nouveau PIN.':r?'Saisis ton code PIN.':'Choisis un code PIN à 8 chiffres pour cet appareil.';form.hidden=false;pin.focus()}catch(e){gateStatus.textContent='Stockage local indisponible.'}}else form.hidden=true;}
-form.onsubmit=async e=>{e.preventDefault();if(!authorized||!uid)return;const g=generation,k=pinKey(),value=pin.value,next=confirmPin.value;submit.disabled=true;try{let attempt=JSON.parse(localStorage.getItem(retryKey())||'{}');if(Date.now()<(attempt.until||0))throw Error('Patiente avant de réessayer.');let r=record();if(r){if(!new RegExp('^[0-9]{'+(r.length||6)+'}$').test(value))throw Error('PIN actuel invalide.');const hash=await derive(value,r.salt);if(g!==generation||!authorized)return;if(hash!==r.hash){let failures=(attempt.failures||0)+1;localStorage.setItem(retryKey(),JSON.stringify(failures>=5?{failures:0,until:Date.now()+30000}:{failures}));throw Error(failures>=5?'Trop de tentatives. Réessaie dans 30 secondes.':'Code PIN incorrect.')}}if(!r||changing||r.length!==8){const newPin=r?next:value;if(!/^[0-9]{8}$/.test(newPin))throw Error('Le nouveau PIN doit contenir exactement 8 chiffres.');if(!r&&value!==next)throw Error('Les codes PIN ne correspondent pas.');const salt=hex(crypto.getRandomValues(new Uint8Array(16)));const hash=await derive(newPin,salt);if(g!==generation||!authorized)return;localStorage.setItem(k,JSON.stringify({salt,hash,length:8}));}if(g!==generation||!authorized)return;localStorage.removeItem(retryKey());changing=false;unlocked=true;lastActivity=Date.now();pin.value=confirmPin.value='';gate.hidden=true;privateApp.hidden=false;privateApp.inert=false;view.inert=false;openDefaultSession();}catch(e){gateStatus.textContent=e.message;pin.value='';pin.focus()}finally{submit.disabled=false}};
+function lock(change=false){clearPlank21();clearCatalogEditor20();$('weekPicker20')?.close();generation++;changing=change===true;unlocked=false;privateApp.hidden=true;privateApp.inert=true;view.inert=true;gate.hidden=false;pin.value=confirmPin.value='';if(authorized){try{const r=record();const migrate=!!r&&r.length!==8;const setup=!r||changing||migrate;confirmBox.hidden=!setup;confirmPin.required=setup;pin.maxLength=r&&(changing||migrate)?(r.length||6):8;pin.pattern='[0-9]{'+pin.maxLength+'}';document.querySelector('label[for="pin"]').textContent=r&&(changing||migrate)?'PIN actuel ('+pin.maxLength+' chiffres)':'Code PIN à 8 chiffres';document.querySelector('label[for="pinConfirm"]').textContent=r?'Nouveau PIN à 8 chiffres':'Confirmer le code PIN';submit.textContent=setup?'Enregistrer le PIN':'Déverrouiller';gateStatus.textContent=migrate?'Mise à jour : saisis ton ancien PIN à 6 chiffres puis ton nouveau PIN à 8 chiffres.':changing?'Saisis ton PIN actuel puis ton nouveau PIN.':r?'Saisis ton code PIN.':'Choisis un code PIN à 8 chiffres pour cet appareil.';form.hidden=false;pin.focus()}catch(e){gateStatus.textContent='Stockage local indisponible.'}}else form.hidden=true;}
+form.onsubmit=async e=>{e.preventDefault();if(!authorized||!uid)return;const g=generation,k=pinKey(),value=pin.value,next=confirmPin.value;submit.disabled=true;try{let attempt=JSON.parse(localStorage.getItem(retryKey())||'{}');if(Date.now()<(attempt.until||0))throw Error('Patiente avant de réessayer.');let r=record();if(r){if(!new RegExp('^[0-9]{'+(r.length||6)+'}$').test(value))throw Error('PIN actuel invalide.');const hash=await derive(value,r.salt);if(g!==generation||!authorized)return;if(hash!==r.hash){let failures=(attempt.failures||0)+1;localStorage.setItem(retryKey(),JSON.stringify(failures>=5?{failures:0,until:Date.now()+30000}:{failures}));throw Error(failures>=5?'Trop de tentatives. Réessaie dans 30 secondes.':'Code PIN incorrect.')}}if(!r||changing||r.length!==8){const newPin=r?next:value;if(!/^[0-9]{8}$/.test(newPin))throw Error('Le nouveau PIN doit contenir exactement 8 chiffres.');if(!r&&value!==next)throw Error('Les codes PIN ne correspondent pas.');const salt=hex(crypto.getRandomValues(new Uint8Array(16)));const hash=await derive(newPin,salt);if(g!==generation||!authorized)return;localStorage.setItem(k,JSON.stringify({salt,hash,length:8}));}if(g!==generation||!authorized)return;localStorage.removeItem(retryKey());changing=false;unlocked=true;lastActivity=Date.now();pin.value=confirmPin.value='';gate.hidden=true;privateApp.hidden=false;privateApp.inert=false;view.inert=false;openDefaultSession();window.cloudFlushPlank21?.().catch(()=>{});}catch(e){gateStatus.textContent=e.message;pin.value='';pin.focus()}finally{submit.disabled=false}};
 document.getElementById('lockApp').onclick=()=>lock();
 document.getElementById('changePin').onclick=()=>lock(true);
 for(const event of ['pointerdown','keydown','touchstart','input','scroll'])document.addEventListener(event,()=>{if(unlocked)lastActivity=Date.now()},{passive:true,capture:true});
-function sessionActive(){if(document.getElementById('timerbox').classList.contains('active'))return true;return Object.values(db).some(e=>e.sessionStart&&!e.sessionEnd&&Date.now()-e.sessionStart<4*3600000&& !Object.values(db).some(x=>x.sessionEnd&&x.sessionEnd>=e.sessionStart));}
+function sessionActive(){if(plankIsActive21()||plankSaveBusy21||document.getElementById('timerbox').classList.contains('active'))return true;return Object.values(db).some(e=>e.sessionStart&&!e.sessionEnd&&Date.now()-e.sessionStart<4*3600000&& !Object.values(db).some(x=>x.sessionEnd&&x.sessionEnd>=e.sessionStart));}
 setInterval(()=>{if(!unlocked)return;if(sessionActive()){lastActivity=Date.now();return}if(Date.now()-lastActivity>=600000)lock()},1000);
 gateLogout.onclick=()=>logout.click();
 login.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){gateStatus.textContent='Connexion impossible : '+e.code}};
-logout.onclick=async()=>{if(pending||resetting){gateStatus.textContent=status.textContent='Attends la synchronisation avant de te déconnecter.';return}if(testMode){try{await persistTest()}catch(e){alert(e.message);return}}await signOut(auth)};
-onAuthStateChanged(auth,u=>{generation++;testMode=false;real10=null;lock();unsub?.();uid=null;applyTheme("#3b82f6");db={};bodyDb={};photoDb={};baseline={};view.inert=true;render();login.hidden=!!u;logout.hidden=!u;gateLogout.hidden=!u;if(!u){gateStatus.textContent=status.textContent='Connecte-toi avec Google';return}uid=u.uid;gateStatus.textContent=status.textContent='Vérification de l’accès Firebase…';unsub=onSnapshot(collection(store,'users',uid,'exercises'),{includeMetadataChanges:true},snap=>{const liveDb=testMode?real10.db:db,liveBody=testMode?real10.bodyDb:bodyDb,livePhoto=testMode?real10.photoDb:photoDb;for(const change of snap.docChanges()){const k=decodeURIComponent(change.doc.id);if(k==='settings:theme'){applyTheme(change.type==='removed'?'#3b82f6':change.doc.data().color);continue}if(k.startsWith('photo:')){const key=k.slice(6);if(change.type==='removed')delete livePhoto[key];else livePhoto[key]=change.doc.data();continue}if(k.startsWith('body:')){const w=k.slice(5);if(change.type==='removed')delete liveBody[w];else liveBody[w]=change.doc.data();continue}if(change.type==='removed'){delete liveDb[k];delete baseline[k]}else{const v=change.doc.data();liveDb[k]=v;baseline[k]=JSON.stringify(v)}}if(!snap.metadata.fromCache&&!authorized){authorized=true;lock()}view.inert=!unlocked;status.textContent=snap.metadata.hasPendingWrites||pending?'Enregistrement en attente…':snap.metadata.fromCache?'Hors ligne · données locales':'Synchronisé avec Firebase';if(!testMode&&!view.contains(document.activeElement))render()},e=>{authorized=false;lock();view.inert=true;gateStatus.textContent=status.textContent='Accès impossible : '+e.code})});
+logout.onclick=async()=>{if(pending||resetting||catalogBusy20||plankSaveBusy21||plankIsActive21()){gateStatus.textContent=status.textContent='Attends la synchronisation avant de te déconnecter.';return}if(testMode){try{await persistTest()}catch(e){alert(e.message);return}}await signOut(auth)};
+onAuthStateChanged(auth,u=>{generation++;testMode=false;real10=null;authorized=false;lock();unsub?.();uid=null;usageDocs20.clear();usageReady20=false;customExercises20=Object.create(null);plankHistory21=Object.create(null);applyTheme("#3b82f6");db={};bodyDb={};photoDb={};baseline={};view.inert=true;render();login.hidden=!!u;logout.hidden=!u;gateLogout.hidden=!u;if(!u){gateStatus.textContent=status.textContent='Connecte-toi avec Google';return}uid=u.uid;const subscriptionOwner20=uid;gateStatus.textContent=status.textContent='Vérification de l’accès Firebase…';unsub=onSnapshot(collection(store,'users',uid,'exercises'),{includeMetadataChanges:true},snap=>{if(uid!==subscriptionOwner20)return;const liveCustom=testMode?real10.customExercises20:customExercises20,livePlanks=testMode?real10.plankHistory21:plankHistory21;const liveDb=testMode?real10.db:db,liveBody=testMode?real10.bodyDb:bodyDb,livePhoto=testMode?real10.photoDb:photoDb;for(const change of snap.docChanges()){const k=decodeURIComponent(change.doc.id);if(change.type==='removed')usageDocs20.delete(k);else usageDocs20.set(k,catalogBytes20(k,change.doc.data()));if(k.startsWith('plank:')){const id=k.slice(6),v=change.doc.data();if(change.type==='removed')delete livePlanks[id];else if(validPlankRecord21(v)&&v.id===id)livePlanks[id]=v;continue}if(k.startsWith('custom:')){const name=k.slice(7),v=change.doc.data();if(change.type==='removed')delete liveCustom[name];else if(validCustom20(v)&&nameKey20(v.name)===name)liveCustom[name]=v;continue}if(k==='settings:theme'){applyTheme(change.type==='removed'?'#3b82f6':change.doc.data().color);continue}if(k.startsWith('photo:')){const key=k.slice(6);if(change.type==='removed')delete livePhoto[key];else livePhoto[key]=change.doc.data();continue}if(k.startsWith('body:')){const w=k.slice(5);if(change.type==='removed')delete liveBody[w];else liveBody[w]=change.doc.data();continue}if(change.type==='removed'){delete liveDb[k];delete baseline[k]}else{const v=change.doc.data();liveDb[k]=v;baseline[k]=JSON.stringify(v)}}if(!snap.metadata.fromCache){usageReady20=true;if(!authorized){authorized=true;lock()}}view.inert=!unlocked;status.textContent=snap.metadata.hasPendingWrites||pending?'Enregistrement en attente…':snap.metadata.fromCache?'Hors ligne · données locales':'Synchronisé avec Firebase';if(!testMode&&!view.contains(document.activeElement))render();if(!testMode&&$('plankDialog21')?.open&&!plankIsActive21())plankHistoryPanel21()},e=>{if(uid!==subscriptionOwner20)return;usageReady20=false;authorized=false;lock();view.inert=true;gateStatus.textContent=status.textContent='Accès impossible : '+e.code})});
 window.cloudSave=()=>{if(testMode){persistTest().catch(e=>{status.textContent='Erreur sauvegarde test : '+e.message});return;}if(!uid||!unlocked||resetting)return;for(const [k,v] of Object.entries(db)){if(!v.sets.some(s=>s.w!==''||s.r!==''||s.ok)&&!v.preparedAt&&!v.replacementAt&&!v.sessionStart&&!v.resetAt&&!v.timerResetAt&&!v.sessionEnd&&!v.note&&v.feel==='normal'&&!baseline[k])continue;const serialized=JSON.stringify(v);if(baseline[k]===serialized)continue;if(v.finalizedAt|| (baseline[k]&&JSON.parse(baseline[k]).finalizedAt))continue;baseline[k]=serialized;pending++;status.textContent='Enregistrement en attente…';setDoc(doc(store,'users',uid,'exercises',encodeURIComponent(k)),JSON.parse(serialized)).then(()=>{pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}).catch(e=>{pending--;delete baseline[k];status.textContent='Erreur de sauvegarde : '+e.code})}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=1018', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=1021', {updateViaCache:'none'}).catch(()=>{});
 
 window.cloudSaveBody=async w=>{if(testMode)return;if(!bodyAllowed(w))return;if(!uid||!unlocked||resetting)return;pending++;status.textContent='Enregistrement du bilan…';try{await setDoc(doc(store,'users',uid,'exercises',encodeURIComponent('body:'+w)),bodyDb[w]);pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}catch(e){pending--;status.textContent='Erreur de sauvegarde du bilan : '+e.code}};
 
@@ -47,10 +49,10 @@ window.resetTraining=async()=>{if(testMode)throw Error("Réinitialisation Fireba
   privateApp.inert=true;status.textContent='Réinitialisation en cours…';
   const ref=collection(store,'users',owner,'exercises');
   const snap=await getDocsFromServer(ref);
-  const trainingDocs=snap.docs.filter(d=>decodeURIComponent(d.id)!=='settings:theme'&&!decodeURIComponent(d.id).startsWith('photo:'));
+  const trainingDocs=snap.docs.filter(d=>decodeURIComponent(d.id)!=='settings:theme'&&!decodeURIComponent(d.id).startsWith('photo:')&&!decodeURIComponent(d.id).startsWith('custom:'));
   for(let i=0;i<trainingDocs.length;i+=400){if(uid!==owner)throw Error('Compte modifié.');const batch=writeBatch(store);for(const d of trainingDocs.slice(i,i+400))batch.delete(d.ref);await batch.commit();}
-  const remaining=await getDocsFromServer(ref);if(remaining.docs.some(d=>decodeURIComponent(d.id)!=='settings:theme'&&!decodeURIComponent(d.id).startsWith('photo:')))throw Error('Des données subsistent : ferme les autres appareils et relance la réinitialisation.');
-  db={};bodyDb={};baseline={};localStorage.removeItem('mftraining1');localStorage.removeItem('mftraining2');
+  const remaining=await getDocsFromServer(ref);if(remaining.docs.some(d=>decodeURIComponent(d.id)!=='settings:theme'&&!decodeURIComponent(d.id).startsWith('photo:')&&!decodeURIComponent(d.id).startsWith('custom:')))throw Error('Des données subsistent : ferme les autres appareils et relance la réinitialisation.');
+  db={};bodyDb={};plankHistory21=Object.create(null);localStorage.removeItem(plankOutboxKey21(owner));clearPlank21();baseline={};localStorage.removeItem('mftraining1');localStorage.removeItem('mftraining2');
   for(const k of Object.keys(prefs))if(k.includes('|'))delete prefs[k];localStorage.setItem('mf6prefs',JSON.stringify(prefs));
   render();status.textContent='Données réinitialisées et synchronisées';alert('Réinitialisation terminée. Recharge MF Training sur tes autres appareils.');
  }catch(e){alert('Réinitialisation non confirmée (une suppression partielle est possible). '+e.message);}
@@ -81,8 +83,87 @@ let real10=null;
 let testQueue=Promise.resolve(), testSwitching=false, testBodyPending=false;
 function testStore(){return new Promise((resolve,reject)=>{const r=indexedDB.open('mf-training-test-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('simulations');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function testIO(owner,value,remove=false){const store=await testStore();try{return await new Promise((resolve,reject)=>{const tx=store.transaction('simulations',value===undefined&&!remove?'readonly':'readwrite'),os=tx.objectStore('simulations');const r=remove?os.delete(owner):value===undefined?os.get(owner):os.put(value,owner);tx.oncomplete=()=>resolve(r.result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Stockage test indisponible'))})}finally{store.close()}}
-function persistTest(){if(!testMode||!uid)return Promise.resolve();const owner=uid,data=JSON.parse(JSON.stringify({db,bodyDb,photoDb}));const task=testQueue.catch(()=>{}).then(()=>testIO(owner,data));testQueue=task;return task}
-window.resetTestData=async()=>{if(!testMode||!uid||testSwitching||testBodyPending||photoBusy||activeRest||finalizing||!confirm('Effacer uniquement les simulations de cet appareil ?'))return;testSwitching=true;try{await testQueue.catch(()=>{});await testIO(uid,undefined,true);db={};bodyDb={};photoDb={};photoDate='';render()}catch(e){alert(e.message)}finally{testSwitching=false}};
-window.switchTest10=async on=>{if(testSwitching||testBodyPending||pending||resetting||!unlocked||photoBusy||finalizing){alert('Attends la synchronisation.');return}const owner=uid,g=generation;testSwitching=true;try{if(on&&!testMode){await testQueue.catch(()=>{});const data=await testIO(owner);if(uid!==owner||generation!==g)return;real10={db,bodyDb,photoDb};({db,bodyDb,photoDb}=data||{db:{},bodyDb:{},photoDb:{}});testMode=true;photoYear='all';photoDate=photoLatest()}else if(!on&&testMode){await persistTest();if(uid!==owner||generation!==g)return;({db,bodyDb,photoDb}=real10);real10=null;testMode=false;photoDate=photoLatest();photoYear='all'}}catch(e){alert('Stockage test : '+e.message)}finally{testSwitching=false}render()};
+function persistTest(){if(!testMode||!uid)return Promise.resolve();const owner=uid,data=JSON.parse(JSON.stringify({db,bodyDb,photoDb,customExercises20,plankHistory21}));const task=testQueue.catch(()=>{}).then(()=>testIO(owner,data));testQueue=task;return task}
+window.resetTestData=async()=>{if(!testMode||!uid||testSwitching||testBodyPending||photoBusy||catalogBusy20||plankIsActive21()||plankSaveBusy21||activeRest||finalizing||!confirm('Effacer uniquement les simulations de cet appareil ?'))return;testSwitching=true;try{await testQueue.catch(()=>{});await testIO(uid,undefined,true);db={};bodyDb={};photoDb={};customExercises20=Object.create(null);plankHistory21=Object.create(null);clearPlank21();clearCatalogEditor20();photoDate='';render()}catch(e){alert(e.message)}finally{testSwitching=false}};
+window.switchTest10=async on=>{if(testSwitching||testBodyPending||pending||resetting||!unlocked||photoBusy||catalogBusy20||plankIsActive21()||plankSaveBusy21||finalizing){alert('Attends la synchronisation.');return}const owner=uid,g=generation;testSwitching=true;try{if(on&&!testMode){await testQueue.catch(()=>{});const data=await testIO(owner);if(uid!==owner||generation!==g)return;real10={db,bodyDb,photoDb,customExercises20,plankHistory21};({db,bodyDb,photoDb}=data||{db:{},bodyDb:{},photoDb:{}});customExercises20=Object.assign(Object.create(null),data?.customExercises20||{});plankHistory21=Object.assign(Object.create(null),data?.plankHistory21||{});clearPlank21();clearCatalogEditor20();testMode=true;photoYear='all';photoDate=photoLatest()}else if(!on&&testMode){await persistTest();if(uid!==owner||generation!==g)return;({db,bodyDb,photoDb,customExercises20,plankHistory21}=real10);clearPlank21();clearCatalogEditor20();real10=null;testMode=false;photoDate=photoLatest();photoYear='all'}}catch(e){alert('Stockage test : '+e.message)}finally{testSwitching=false}render();if(!testMode)window.cloudFlushPlank21?.().catch(()=>{})};
 
 window.cloudConfirmPreparation=async(k,e)=>{if(testMode){await persistTest();return;}if(!uid||!unlocked||resetting)throw Error("Connexion Firebase requise");const serialized=JSON.stringify(e);await setDoc(doc(store,"users",uid,"exercises",encodeURIComponent(k)),JSON.parse(serialized));baseline[k]=serialized;};
+
+// V10.20 : mêmes règles Firebase que les documents de séance (collection privée existante).
+// Le tableau sets vide protège les anciens lecteurs; n'effectuer aucune réinitialisation depuis une ancienne version.
+window.cloudCustomSave20=async(k,c,expected)=>{
+ if(!validCustom20(c)||nameKey20(c.name)!==k||c.revision!==expected+1)throw Error('Exercice invalide.');
+ if(!uid||!authorized||!unlocked||resetting||testSwitching)throw Error('Connexion Google et PIN requis.');
+ const owner=uid,g=generation;
+ if(testMode){
+  const old=customExercises20[k];if((old?.revision||0)!==expected)throw Error('Exercice modifié ailleurs.');
+  customExercises20[k]=c;try{await persistTest()}catch(e){if(old)customExercises20[k]=old;else delete customExercises20[k];throw e}return;
+ }
+ if(!navigator.onLine||!usageReady20)throw Error('Synchronisation Firebase requise.');
+ const ref=doc(store,'users',owner,'exercises',encodeURIComponent('custom:'+k));pending++;status.textContent='Enregistrement de l’exercice…';
+ try{
+  // Document borné à deux JPEG compressés, nettement sous la limite Firestore d'un Mio.
+  const value={...c,sets:[],feel:'normal',savedAt:Date.now()};
+  await runTransaction(store,async tx=>{
+   const snap=await tx.get(ref),old=snap.data();
+   if(owner!==uid||g!==generation||!unlocked||testMode)throw Error('Compte ou mode modifié.');
+   if((old?.revision||0)!==expected||(!expected&&snap.exists()))throw Error('Exercice déjà créé ou modifié sur un autre appareil. Rouvre sa fiche.');
+   if(old&&(old.name!==c.name||old.muscle!==c.muscle||old.zone!==c.zone||old.movement!==c.movement||old.equipment!==c.equipment||old.unit!==c.unit))throw Error('Classification protégée.');
+   tx.set(ref,value);
+  });
+  if(uid===owner&&g===generation&&!testMode){customExercises20[k]=value;usageDocs20.set('custom:'+k,catalogBytes20('custom:'+k,value));status.textContent='Exercice synchronisé avec Firebase';}
+ }catch(e){status.textContent='Erreur de sauvegarde : '+(e.code||e.message);throw e}finally{pending--}
+};
+
+// V10.21 : historique du gainage indépendant, dans la collection privée existante.
+// sets:[] évite que les anciennes versions ne rencontrent un document de forme inconnue.
+// Brouillon de synchronisation limité au compte Google, conservé sur l'appareil hors ligne.
+let plankFlushing21=false;
+const plankOutboxKey21=owner=>'mf-training-plank-outbox-v1:'+owner;
+function readPlankOutbox21(owner){
+ try{const data=JSON.parse(localStorage.getItem(plankOutboxKey21(owner))||'{}');
+  return Object.fromEntries(Object.entries(data).filter(([id,r])=>id===r?.id&&validPlankRecord21(r)));
+ }catch{return {}}
+}
+function writePlankOutbox21(owner,records){if(Object.keys(records).length)localStorage.setItem(plankOutboxKey21(owner),JSON.stringify(records));else localStorage.removeItem(plankOutboxKey21(owner))}
+window.cloudPlankPending21=()=>uid&&authorized&&unlocked&&!testMode?readPlankOutbox21(uid):{};
+window.cloudPlankSave21=async r=>{
+ if(!validPlankRecord21(r))throw Error('Résultat de gainage invalide.');
+ if(!uid||!authorized||!unlocked||resetting||testSwitching)throw Error('Connexion Google et PIN requis.');
+ const owner=uid,g=generation;
+ // Le format est fixe, aucun état de séance principale ou photo n'est modifié.
+ const safe={id:r.id,hold:r.hold,rest:r.rest,rounds:r.rounds,completed:r.completed,complete:r.complete,startedAt:r.startedAt,finishedAt:r.finishedAt,context:r.context?{day:r.context.day,week:r.context.week}:null};
+ if(testMode){
+  if(plankHistory21[r.id])return 'saved';plankHistory21[r.id]=safe;
+  try{await persistTest();return 'saved'}catch(e){if(uid===owner&&generation===g&&testMode)delete plankHistory21[r.id];throw e}
+ }
+ if(plankHistory21[r.id])return 'saved';
+ const box=readPlankOutbox21(owner);box[safe.id]=safe;writePlankOutbox21(owner,box); // conservation durable avant le réseau
+ window.cloudFlushPlank21().catch(()=>{});
+ return 'queued';
+};
+window.cloudFlushPlank21=async()=>{
+ if(plankFlushing21||!uid||!authorized||!unlocked||testMode||resetting||testSwitching||!navigator.onLine||!usageReady20)return;
+ const owner=uid,g=generation,box=readPlankOutbox21(owner);if(!Object.keys(box).length)return;
+ plankFlushing21=true;pending++;status.textContent='Synchronisation du gainage…';let drain=false;
+ try{
+  for(const [id,r] of Object.entries(box)){
+   if(uid!==owner||generation!==g||!unlocked||testMode)break;
+   const k='plank:'+id,ref=doc(store,'users',owner,'exercises',encodeURIComponent(k));
+   const saved=await runTransaction(store,async tx=>{
+    const snap=await tx.get(ref);
+    if(uid!==owner||generation!==g||!unlocked||testMode||resetting)throw Error('Compte ou mode modifié.');
+    if(snap.exists()){const v=snap.data();if(!validPlankRecord21(v)||v.id!==id)throw Error('Résultat incompatible.');return v}
+    const value={...r,sets:[],feel:'normal',savedAt:Date.now()};tx.set(ref,value);return value
+   });
+   if(uid!==owner||generation!==g||testMode)break;
+   plankHistory21[id]=saved;usageDocs20.set(k,catalogBytes20(k,saved));const remaining=readPlankOutbox21(owner);delete remaining[id];writePlankOutbox21(owner,remaining);
+  }
+  if(uid===owner&&generation===g&&!testMode){
+   const remaining=readPlankOutbox21(owner);drain=Object.keys(remaining).some(id=>!Object.hasOwn(box,id));status.textContent=Object.keys(remaining).length?'Gainage en attente de synchronisation':'Gainage synchronisé avec Firebase';
+   if($('plankDialog21')?.open&&!plankIsActive21()){plankHistoryPanel21();if(plankRun21&&plankHistory21[plankRun21.id]&&!$('plankFinish21').hidden)$('plankSaveStatus21').textContent='Enregistré et synchronisé.'}
+  }
+ }catch(e){if(uid===owner&&generation===g){status.textContent='Gainage local · synchronisation en attente';if($('plankDialog21')?.open&&!plankIsActive21())plankHistoryPanel21()}}
+ finally{plankFlushing21=false;pending--;if(drain&&uid===owner&&generation===g&&!testMode)queueMicrotask(()=>window.cloudFlushPlank21().catch(()=>{}))}
+};
+window.addEventListener('online',()=>window.cloudFlushPlank21().catch(()=>{}));
