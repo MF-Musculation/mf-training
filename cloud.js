@@ -20,14 +20,14 @@ form.onsubmit=async e=>{e.preventDefault();if(!authorized||!uid)return;const g=g
 document.getElementById('lockApp').onclick=()=>lock();
 document.getElementById('changePin').onclick=()=>lock(true);
 for(const event of ['pointerdown','keydown','touchstart','input','scroll'])document.addEventListener(event,()=>{if(unlocked)lastActivity=Date.now()},{passive:true,capture:true});
-function sessionActive(){if(plankIsActive21()||plankSaveBusy21||document.getElementById('timerbox').classList.contains('active'))return true;return Object.values(db).some(e=>e.sessionStart&&!e.sessionEnd&&Date.now()-e.sessionStart<4*3600000&& !Object.values(db).some(x=>x.sessionEnd&&x.sessionEnd>=e.sessionStart));}
+function sessionActive(){if(restId24||freeBusy24||plankIsActive21()||plankSaveBusy21||document.getElementById('timerbox').classList.contains('active'))return true;return Object.values(db).some(e=>e.sessionStart&&!e.sessionEnd&&Date.now()-e.sessionStart<4*3600000&& !Object.values(db).some(x=>x.sessionEnd&&x.sessionEnd>=e.sessionStart));}
 setInterval(()=>{if(!unlocked)return;if(sessionActive()){lastActivity=Date.now();return}if(Date.now()-lastActivity>=600000)lock()},1000);
 gateLogout.onclick=()=>logout.click();
 login.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){gateStatus.textContent='Connexion impossible : '+e.code}};
 logout.onclick=async()=>{if(pending||resetting||catalogBusy20||plankSaveBusy21||plankIsActive21()){gateStatus.textContent=status.textContent='Attends la synchronisation avant de te déconnecter.';return}if(testMode){try{await persistTest()}catch(e){alert(e.message);return}}await signOut(auth)};
 onAuthStateChanged(auth,u=>{generation++;testMode=false;real10=null;authorized=false;lock();unsub?.();uid=null;usageDocs20.clear();usageReady20=false;customExercises20=Object.create(null);plankHistory21=Object.create(null);applyTheme("#3b82f6");db={};bodyDb={};photoDb={};baseline={};view.inert=true;render();login.hidden=!!u;logout.hidden=!u;gateLogout.hidden=!u;if(!u){gateStatus.textContent=status.textContent='Connecte-toi avec Google';return}uid=u.uid;const subscriptionOwner20=uid;gateStatus.textContent=status.textContent='Vérification de l’accès Firebase…';unsub=onSnapshot(collection(store,'users',uid,'exercises'),{includeMetadataChanges:true},snap=>{if(uid!==subscriptionOwner20)return;const liveCustom=testMode?real10.customExercises20:customExercises20,livePlanks=testMode?real10.plankHistory21:plankHistory21;const liveDb=testMode?real10.db:db,liveBody=testMode?real10.bodyDb:bodyDb,livePhoto=testMode?real10.photoDb:photoDb;for(const change of snap.docChanges()){const k=decodeURIComponent(change.doc.id);if(change.type==='removed')usageDocs20.delete(k);else usageDocs20.set(k,catalogBytes20(k,change.doc.data()));if(k.startsWith('plank:')){const id=k.slice(6),v=change.doc.data();if(change.type==='removed')delete livePlanks[id];else if(validPlankRecord21(v)&&v.id===id)livePlanks[id]=v;continue}if(k.startsWith('custom:')){const name=k.slice(7),v=change.doc.data();if(change.type==='removed')delete liveCustom[name];else if(validCustom20(v)&&nameKey20(v.name)===name)liveCustom[name]=v;continue}if(k==='settings:theme'){applyTheme(change.type==='removed'?'#3b82f6':change.doc.data().color);continue}if(k.startsWith('photo:')){const key=k.slice(6);if(change.type==='removed')delete livePhoto[key];else livePhoto[key]=change.doc.data();continue}if(k.startsWith('body:')){const w=k.slice(5);if(change.type==='removed')delete liveBody[w];else liveBody[w]=change.doc.data();continue}if(change.type==='removed'){delete liveDb[k];delete baseline[k]}else{const v=change.doc.data();liveDb[k]=v;baseline[k]=JSON.stringify(v)}}if(!snap.metadata.fromCache){usageReady20=true;if(!authorized){authorized=true;lock()}}view.inert=!unlocked;status.textContent=snap.metadata.hasPendingWrites||pending?'Enregistrement en attente…':snap.metadata.fromCache?'Hors ligne · données locales':'Synchronisé avec Firebase';if(!testMode&&!view.contains(document.activeElement))render();if(!testMode&&$('plankDialog21')?.open&&!plankIsActive21())plankHistoryPanel21()},e=>{if(uid!==subscriptionOwner20)return;usageReady20=false;authorized=false;lock();view.inert=true;gateStatus.textContent=status.textContent='Accès impossible : '+e.code})});
 window.cloudSave=()=>{if(testMode){persistTest().catch(e=>{status.textContent='Erreur sauvegarde test : '+e.message});return;}if(!uid||!unlocked||resetting)return;for(const [k,v] of Object.entries(db)){if(!v.sets.some(s=>s.w!==''||s.r!==''||s.ok)&&!v.preparedAt&&!v.replacementAt&&!v.sessionStart&&!v.resetAt&&!v.timerResetAt&&!v.sessionEnd&&!v.note&&v.feel==='normal'&&!baseline[k])continue;const serialized=JSON.stringify(v);if(baseline[k]===serialized)continue;if(v.finalizedAt|| (baseline[k]&&JSON.parse(baseline[k]).finalizedAt))continue;baseline[k]=serialized;pending++;status.textContent='Enregistrement en attente…';setDoc(doc(store,'users',uid,'exercises',encodeURIComponent(k)),JSON.parse(serialized)).then(()=>{pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}).catch(e=>{pending--;delete baseline[k];status.textContent='Erreur de sauvegarde : '+e.code})}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=1023', {updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=1024', {updateViaCache:'none'}).catch(()=>{});
 
 window.cloudSaveBody=async w=>{if(testMode)return;if(!bodyAllowed(w))return;if(!uid||!unlocked||resetting)return;pending++;status.textContent='Enregistrement du bilan…';try{await setDoc(doc(store,'users',uid,'exercises',encodeURIComponent('body:'+w)),bodyDb[w]);pending--;if(!pending)status.textContent='Synchronisé avec Firebase'}catch(e){pending--;status.textContent='Erreur de sauvegarde du bilan : '+e.code}};
 
@@ -128,11 +128,11 @@ function readPlankOutbox21(owner){
 function writePlankOutbox21(owner,records){if(Object.keys(records).length)localStorage.setItem(plankOutboxKey21(owner),JSON.stringify(records));else localStorage.removeItem(plankOutboxKey21(owner))}
 window.cloudPlankPending21=()=>uid&&authorized&&unlocked&&!testMode?readPlankOutbox21(uid):{};
 window.cloudPlankSave21=async r=>{
- if(!validPlankRecord21(r))throw Error('Résultat de gainage invalide.');
+ if(!validPlankRecord21(r))throw Error('Activité invalide.');
  if(!uid||!authorized||!unlocked||resetting||testSwitching)throw Error('Connexion Google et PIN requis.');
  const owner=uid,g=generation;
  // Le format est fixe, aucun état de séance principale ou photo n'est modifié.
- const safe={id:r.id,hold:r.hold,rest:r.rest,rounds:r.rounds,completed:r.completed,complete:r.complete,startedAt:r.startedAt,finishedAt:r.finishedAt,context:r.context?{day:r.context.day,week:r.context.week}:null};
+ const safe=safe24(r);
  if(testMode){
   if(plankHistory21[r.id])return 'saved';plankHistory21[r.id]=safe;
   try{await persistTest();return 'saved'}catch(e){if(uid===owner&&generation===g&&testMode)delete plankHistory21[r.id];throw e}
@@ -145,7 +145,7 @@ window.cloudPlankSave21=async r=>{
 window.cloudFlushPlank21=async()=>{
  if(plankFlushing21||!uid||!authorized||!unlocked||testMode||resetting||testSwitching||!navigator.onLine||!usageReady20)return;
  const owner=uid,g=generation,box=readPlankOutbox21(owner);if(!Object.keys(box).length)return;
- plankFlushing21=true;pending++;status.textContent='Synchronisation du gainage…';let drain=false;
+ plankFlushing21=true;pending++;status.textContent='Synchronisation des activités…';let drain=false;
  try{
   for(const [id,r] of Object.entries(box)){
    if(uid!==owner||generation!==g||!unlocked||testMode)break;
@@ -160,10 +160,10 @@ window.cloudFlushPlank21=async()=>{
    plankHistory21[id]=saved;usageDocs20.set(k,catalogBytes20(k,saved));const remaining=readPlankOutbox21(owner);delete remaining[id];writePlankOutbox21(owner,remaining);
   }
   if(uid===owner&&generation===g&&!testMode){
-   const remaining=readPlankOutbox21(owner);drain=Object.keys(remaining).some(id=>!Object.hasOwn(box,id));status.textContent=Object.keys(remaining).length?'Gainage en attente de synchronisation':'Gainage synchronisé avec Firebase';
+   const remaining=readPlankOutbox21(owner);drain=Object.keys(remaining).some(id=>!Object.hasOwn(box,id));status.textContent=Object.keys(remaining).length?'Activités en attente de synchronisation':'Activités synchronisées avec Firebase';
    if($('plankDialog21')?.open&&!plankIsActive21()){plankHistoryPanel21();if(plankRun21&&plankHistory21[plankRun21.id]&&!$('plankFinish21').hidden)$('plankSaveStatus21').textContent='Enregistré et synchronisé.'}
   }
- }catch(e){if(uid===owner&&generation===g){status.textContent='Gainage local · synchronisation en attente';if($('plankDialog21')?.open&&!plankIsActive21())plankHistoryPanel21()}}
+ }catch(e){if(uid===owner&&generation===g){status.textContent='Activités locales · synchronisation en attente';if($('plankDialog21')?.open&&!plankIsActive21())plankHistoryPanel21()}}
  finally{plankFlushing21=false;pending--;if(drain&&uid===owner&&generation===g&&!testMode)queueMicrotask(()=>window.cloudFlushPlank21().catch(()=>{}))}
 };
 window.addEventListener('online',()=>window.cloudFlushPlank21().catch(()=>{}));
